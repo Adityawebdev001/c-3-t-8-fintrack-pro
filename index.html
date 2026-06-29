@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FinTrack Pro - Personal Finance Tracker</title>
+
+    <!-- Instant Auth Check (prevents dashboard flash) -->
+    <script>
+        if (!sessionStorage.getItem('isLoggedIn') || !sessionStorage.getItem('currentUser')) {
+            sessionStorage.removeItem('isLoggedIn');
+            sessionStorage.removeItem('currentUser');
+            window.location.replace('login.html');
+        }
+    </script>
+
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Remix Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.3.0/fonts/remixicon.css" rel="stylesheet">
+
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</head>
+<body>
+
+    <!-- Main App Container -->
+    <div id="app-container">
+        <header class="navbar">
+            <div class="navbar-logo-container">
+                <i class="ri-wallet-3-fill navbar-logo-icon"></i>
+                <div class="navbar-logo">FinTrack <span>Pro</span></div>
+            </div>
+            
+            <nav class="navbar-nav">
+                <a href="#" class="nav-link active" data-page="page-dashboard">
+                    <i class="ri-dashboard-3-line nav-icon"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="#" class="nav-link" data-page="page-settings">
+                    <i class="ri-settings-5-line nav-icon"></i>
+                    <span>Settings</span>
+                </a>
+            </nav>
+            
+            <div class="navbar-actions">
+                <button id="add-transaction-btn" class="btn btn-primary">
+                    <i class="ri-add-line"></i>
+                    <span>Add Transaction</span>
+                </button>
+                
+                <div class="profile-badge" id="profile-initials" title="User Profile">U</div>
+                
+                <button id="logout-btn" class="btn btn-secondary btn-icon-only" title="Logout">
+                    <i class="ri-logout-box-r-line"></i>
+                </button>
+            </div>
+        </header>
+
+        <main class="app-main">
+            <!-- Dashboard Section -->
+            <section id="page-dashboard" class="app-section">
+                <!-- Welcome Message & Header -->
+                <div class="welcome-header">
+                    <div class="welcome-text-group">
+                        <h2 id="welcome-message">Welcome!</h2>
+                        <p class="welcome-subtitle">Here's your financial overview for today.</p>
+                    </div>
+                    <div class="current-date-badge" id="current-date-display">
+                        <i class="ri-calendar-todo-line"></i>
+                        <span>June 29, 2026</span>
+                    </div>
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="summary-cards">
+                    <!-- Balance -->
+                    <div class="card summary-card balance-card">
+                        <div class="card-header-icon">
+                            <i class="ri-bank-card-line"></i>
+                        </div>
+                        <div class="card-details">
+                            <h3>Current Balance</h3>
+                            <p id="balance-amount">$0.00</p>
+                        </div>
+                    </div>
+                    <!-- Income -->
+                    <div class="card summary-card income-card">
+                        <div class="card-header-icon text-green">
+                            <i class="ri-arrow-right-up-line"></i>
+                        </div>
+                        <div class="card-details">
+                            <h3>Total Income</h3>
+                            <p id="total-income" class="text-green">$0.00</p>
+                        </div>
+                    </div>
+                    <!-- Expense -->
+                    <div class="card summary-card expense-card">
+                        <div class="card-header-icon text-red">
+                            <i class="ri-arrow-left-down-line"></i>
+                        </div>
+                        <div class="card-details">
+                            <h3>Total Expense</h3>
+                            <p id="total-expense" class="text-red">$0.00</p>
+                        </div>
+                    </div>
+                    <!-- Transactions Count -->
+                    <div class="card summary-card count-card">
+                        <div class="card-header-icon text-primary">
+                            <i class="ri-receipt-line"></i>
+                        </div>
+                        <div class="card-details">
+                            <h3>Transactions</h3>
+                            <p id="total-transactions">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section Grid -->
+                <div class="dashboard-grid">
+                    <!-- Cash Flow Chart -->
+                    <div class="chart-card card">
+                        <div class="chart-header">
+                            <h3><i class="ri-bar-chart-2-line header-icon"></i> Cash Flow Trend</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="cashFlowChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Category Breakdown Chart -->
+                    <div class="chart-card card">
+                        <div class="chart-header">
+                            <h3><i class="ri-pie-chart-line header-icon"></i> Expense Category Breakdown</h3>
+                        </div>
+                        <div class="chart-container">
+                            <div id="category-chart-placeholder" class="chart-empty-state hidden">
+                                <i class="ri-chart-line"></i>
+                                <p>No expense data available to display breakdown.</p>
+                            </div>
+                            <canvas id="categoryChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Transaction Table Container -->
+                <div class="transaction-container card">
+                    <div class="transaction-header">
+                        <h3><i class="ri-list-unordered header-icon"></i> Recent Transactions</h3>
+                        <div class="filter-buttons">
+                            <button class="btn active" data-filter="all">All Types</button>
+                            <button class="btn" data-filter="income">Income</button>
+                            <button class="btn" data-filter="expense">Expense</button>
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="transaction-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Description</th>
+                                    <th>Category</th>
+                                    <th>Amount</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transaction-list">
+                                <!-- JavaScript populates rows here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Section -->
+            <section id="page-settings" class="app-section hidden">
+                <div class="settings-grid">
+                    <!-- Profile Card -->
+                    <div class="card settings-card">
+                        <h3><i class="ri-user-settings-line header-icon"></i> Profile Settings</h3>
+                        <div class="form-group">
+                            <label for="display-name">Display Name</label>
+                            <div class="input-with-icon">
+                                <i class="ri-profile-line input-icon"></i>
+                                <input type="text" id="display-name" placeholder="Enter your name">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="currency-select">Preferred Currency</label>
+                            <div class="input-with-icon">
+                                <i class="ri-money-dollar-circle-line input-icon"></i>
+                                <select id="currency-select">
+                                    <option value="USD">$ (USD)</option>
+                                    <option value="EUR">€ (EUR)</option>
+                                    <option value="GBP">£ (GBP)</option>
+                                    <option value="INR">₹ (INR)</option>
+                                    <option value="JPY">¥ (JPY)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- App Configuration Card -->
+                    <div class="card settings-card">
+                        <h3><i class="ri-settings-4-line header-icon"></i> App Settings</h3>
+                        <div class="form-group-inline">
+                            <label for="dark-mode-toggle">Dark Mode Preference</label>
+                            <input type="checkbox" id="dark-mode-toggle" class="toggle-switch">
+                        </div>
+                        <div class="danger-zone">
+                            <h4>Danger Zone</h4>
+                            <p class="form-hint">Permanently delete all transaction logs and custom settings.</p>
+                            <button id="reset-app-btn" class="btn btn-danger">
+                                <i class="ri-delete-bin-7-line"></i>
+                                <span>Wipe Everything</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Backup & Recovery Card -->
+                    <div class="card settings-card">
+                        <h3><i class="ri-database-2-line header-icon"></i> Data Management</h3>
+                        <div class="settings-actions-group">
+                            <div class="form-group">
+                                <label>Export Records</label>
+                                <div class="btn-group-row">
+                                    <button id="export-csv-btn" class="btn btn-secondary">
+                                        <i class="ri-file-excel-line text-green"></i> Export to CSV
+                                    </button>
+                                    <button id="export-json-btn" class="btn btn-secondary">
+                                        <i class="ri-file-code-line text-primary"></i> Export JSON Backup
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Restore Records</label>
+                                <input type="file" id="import-json-input" class="hidden" accept="application/json">
+                                <button id="import-json-btn" class="btn btn-secondary btn-full-width">
+                                    <i class="ri-file-upload-line"></i> Import JSON Backup
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Add Transaction Modal -->
+    <div id="add-transaction-modal" class="modal-overlay hidden">
+        <div class="modal-content card">
+            <div class="modal-header">
+                <h2>Add New Transaction</h2>
+                <button type="button" class="btn-close-modal" id="modal-close-x-btn">
+                    <i class="ri-close-line"></i>
+                </button>
+            </div>
+            
+            <form id="transaction-form">
+                <div class="form-group">
+                    <label>Transaction Type</label>
+                    <div class="radio-group">
+                        <input type="radio" id="type-income" name="type" value="income" checked>
+                        <label for="type-income">
+                            <i class="ri-arrow-left-down-fill"></i> Income
+                        </label>
+                        
+                        <input type="radio" id="type-expense" name="type" value="expense">
+                        <label for="type-expense">
+                            <i class="ri-arrow-right-up-fill"></i> Expense
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <div class="input-with-icon">
+                        <i class="ri-edit-2-line input-icon"></i>
+                        <input type="text" id="description" name="description" placeholder="e.g., Monthly Salary, Grocery Store" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="amount">Amount</label>
+                    <div class="input-with-icon">
+                        <span class="input-icon" id="modal-amount-symbol">$</span>
+                        <input type="number" id="amount" name="amount" placeholder="0.00" step="0.01" min="0.01" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="date">Transaction Date</label>
+                    <div class="input-with-icon">
+                        <i class="ri-calendar-line input-icon"></i>
+                        <input type="date" id="date" name="date" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="category">Category</label>
+                    <div class="input-with-icon">
+                        <i class="ri-price-tag-3-line input-icon"></i>
+                        <select id="category" name="category" required>
+                            <!-- Income categories -->
+                            <option value="Salary" class="cat-income">Salary</option>
+                            <option value="Business" class="cat-income">Business</option>
+                            <option value="Gifts" class="cat-income">Gifts & Grants</option>
+                            <option value="Investments" class="cat-income">Investments</option>
+                            <!-- Expense categories -->
+                            <option value="Food & Dining" class="cat-expense" selected>Food & Dining</option>
+                            <option value="Shopping" class="cat-expense">Shopping</option>
+                            <option value="Recharge & Bills" class="cat-expense">Recharge & Bills</option>
+                            <option value="Petrol & Auto" class="cat-expense">Petrol & Auto</option>
+                            <option value="Utilities" class="cat-expense">Utilities</option>
+                            <option value="Entertainment" class="cat-expense">Entertainment</option>
+                            <option value="Other" class="cat-expense">Other</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" id="cancel-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="ri-save-line"></i> Save Transaction
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/studio-freight/lenis@1.0.42/bundled/lenis.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
